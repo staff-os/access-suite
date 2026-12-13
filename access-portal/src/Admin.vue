@@ -21,6 +21,18 @@ const pages:Record<string,{name:string;icon:any;cols:Column[];add?:string}>={
 const page=ref('users'),rows=ref<Record<string,Row[]>>({}),search=ref(''),loading=ref(false),saving=ref(false)
 const title=ref(''),mode=ref(''),form=ref<Row>({}),preview=ref<Row>(),dialog=ref(false),problem=ref('')
 const conf=computed(()=>pages[page.value])
+const groups=[
+  {name:'身份与组织',keys:['users','orgs','groups']},
+  {name:'应用与权限',keys:['instances','roles','bindings','routes']},
+  {name:'安全与审计',keys:['sessions','audits']}
+]
+const descriptions:Record<string,string>={
+  users:'管理平台账号、组织归属与登录状态。',orgs:'维护组织层级，明确人员归属。',groups:'将协作人员归入群组，统一管理访问范围。',
+  roles:'按产品定义角色与操作权限。',bindings:'为人员、组织或群组分配产品实例访问权限。',instances:'查看接入产品，管理实例状态和定义版本。',
+  routes:'查看接口与操作权限的对应关系。',sessions:'查看当前会话，必要时终止账号访问。',audits:'追溯平台操作、授权结果与请求记录。'
+}
+const currentPage=ref(1),pageSize=20,loadProblem=ref('')
+let loadSequence=0
 const arr=(s?:string):string[]=>s?.split(',').filter(Boolean)||[]
 const actions:Record<string,string>={'platform.admin':'管理平台','example.enter':'进入报表','example.report.read':'查看报表','example.report.edit':'编辑报表','example.report.export':'导出报表','studio.enter':'进入工作台','studio.agent.read':'查看智能体','studio.agent.create':'创建智能体','studio.agent.edit':'编辑智能体','studio.agent.debug':'调试智能体','studio.agent.publish':'发布智能体','studio.agent.delete':'删除智能体','studio.agent.grant':'对象授权'}
 const labels:Record<string,string>={ACTIVE:'正常',PENDING:'待同步',FAILED:'失败',DISABLED:'停用',ALLOW:'允许',DENY:'拒绝',USER:'人员',ORG:'组织',GROUP:'群组'}
@@ -39,18 +51,29 @@ function show(row:Row,k:string):string{
   return labels[v]||String(v??'—')
 }
 const filtered=computed(()=>(rows.value[page.value]||[]).filter(r=>conf.value.cols.some(([k])=>show(r,k).toLowerCase().includes(search.value.toLowerCase()))))
+const visibleRows=computed(()=>filtered.value.slice((currentPage.value-1)*pageSize,currentPage.value*pageSize))
+watch(search,()=>{currentPage.value=1})
+watch(()=>filtered.value.length,n=>{currentPage.value=Math.min(currentPage.value,Math.max(1,Math.ceil(n/pageSize)))})
+function statusType(value:string):'success'|'danger'|'warning'|'info'{
+  if(['正常','启用','允许'].includes(value))return 'success'
+  if(['失败','拒绝'].includes(value))return 'danger'
+  return value==='待同步'?'warning':'info'
+}
 const master=computed(()=>[...new Map((rows.value.instances||[]).map(p=>[p.product_id,p])).values()])
 const permissions=computed(()=>[...new Set((rows.value.instances||[]).filter(i=>i.product_id===form.value.productId).flatMap(i=>arr(i.actions)))])
 const subjects=computed(()=>rows.value[({USER:'users',GROUP:'groups',ORG:'orgs'} as Row)[form.value.subjectType]]?.filter(x=>!x.state||x.state==='ACTIVE')||[])
 const roles=computed(()=>rows.value.roles?.filter(r=>!r.builtin&&r.product_id===rows.value.instances?.find(p=>p.id===form.value.instanceId)?.product_id)||[])
 async function load(){
-  loading.value=true
+  const sequence=++loadSequence
+  loading.value=true;loadProblem.value=''
   try{
     const kinds=new Set(['users','orgs','groups','instances','roles',page.value])
-    await Promise.all([...kinds].map(async k=>{rows.value[k]=await request(iam+k)}))
-  }finally{loading.value=false}
+    const data=await Promise.all([...kinds].map(async k=>[k,await request(iam+k)] as const))
+    if(sequence===loadSequence)for(const [k,list] of data)rows.value[k]=list
+  }catch(e){if(sequence===loadSequence)loadProblem.value=(e as Error).message}
+  finally{if(sequence===loadSequence)loading.value=false}
 }
-watch(page,()=>{search.value='';load()})
+watch(page,()=>{search.value='';currentPage.value=1;load()})
 onMounted(load)
 function edit(row:Row={},special=''){
   preview.value=undefined
@@ -113,18 +136,27 @@ async function file(e:Event){
 </script>
 <template>
 <div class="workspace admin-wrap">
-<aside><button v-for="(p,k) in pages" :key="k" class="side" :class="{chosen:page===k}" :title="p.name" @click="page=String(k)"><el-icon><component :is="p.icon"/></el-icon><span>{{p.name}}</span></button></aside>
+<aside aria-label="平台管理导航">
+ <div class="admin-nav-title">平台管理</div>
+ <div class="nav-group" v-for="group in groups" :key="group.name"><p>{{group.name}}</p>
+  <button v-for="key in group.keys" :key="key" class="side" :class="{chosen:page===key}" :aria-current="page===key?'page':undefined" @click="page=key"><el-icon><component :is="pages[key].icon"/></el-icon><span>{{pages[key].name}}</span></button>
+ </div>
+ <div class="nav-caption">统一管理人员、应用与访问权限</div>
+</aside>
+<div class="admin-mobile-nav"><label for="admin-section">管理模块</label><el-select id="admin-section" v-model="page" aria-label="管理模块"><el-option-group v-for="group in groups" :key="group.name" :label="group.name"><el-option v-for="key in group.keys" :key="key" :label="pages[key].name" :value="key"/></el-option-group></el-select></div>
 <section class="admin">
-<div class="admin-head"><h1>{{conf.name}}</h1><div class="toolbar">
-<el-input v-model="search" clearable :prefix-icon="Search" placeholder="搜索当前列表" style="width:196px"/>
-<el-button aria-label="刷新数据" :icon="Refresh" @click="load"/>
+<div class="admin-head"><div><span class="eyebrow">平台管理 / {{groups.find(g=>g.keys.includes(page))?.name}}</span><h1>{{conf.name}}</h1><p>{{descriptions[page]}}</p></div><div class="toolbar">
+<el-button aria-label="刷新数据" :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
 <el-button v-if="page==='users'" :icon="Upload" @click="edit({},'batch')">导入</el-button>
 <el-button v-if="conf.add" type="primary" :icon="Plus" @click="edit()">{{conf.add}}</el-button>
 </div></div>
+<el-alert v-if="loadProblem" class="load-error" title="数据加载失败" type="error" :closable="false" show-icon><p>{{loadProblem}}。请点击刷新重试；已有列表可能不是最新数据。</p></el-alert>
 <div class="panel">
-<el-table :data="filtered" v-loading="loading" empty-text="暂无记录" max-height="calc(100dvh - 235px)" style="width:100%">
+<div class="list-toolbar"><div><strong>{{conf.name}}列表</strong><small>{{filtered.length}} 条记录</small></div><div class="table-search"><label class="field-label" for="admin-search">搜索当前列表</label><el-input id="admin-search" v-model="search" clearable :prefix-icon="Search" placeholder="输入名称、标识或其他字段"/></div></div>
+<el-table :data="visibleRows" v-loading="loading" element-loading-text="正在加载数据" empty-text="暂无记录" max-height="calc(100dvh - 350px)" style="width:100%">
+<template #empty><div class="table-empty"><strong>{{loadProblem?'暂时无法加载':search?'没有匹配的记录':'暂无记录'}}</strong><span>{{loadProblem?'请刷新后重试':search?'试试其他关键词，或清空搜索条件':'记录会在创建或同步后显示在这里'}}</span><el-button v-if="search" text type="primary" @click="search=''">清空搜索</el-button></div></template>
 <el-table-column v-for="[k,label,w] in conf.cols" :key="k" :label="label" :min-width="w||126" show-overflow-tooltip>
- <template #default="{row}"><el-tag v-if="['enabled','state','result'].includes(k)" :type="['正常','启用','允许'].includes(show(row,k))?'success':'info'" effect="light">{{show(row,k)}}</el-tag><template v-else>{{show(row,k)}}</template></template>
+ <template #default="{row}"><el-tag v-if="['enabled','state','result'].includes(k)" :type="statusType(show(row,k))" effect="light">{{show(row,k)}}</el-tag><template v-else>{{show(row,k)}}</template></template>
 </el-table-column>
 <el-table-column v-if="!['routes','audits'].includes(page)" fixed="right" label="操作" :width="page==='users'?154:110">
  <template #default="{row}">
@@ -136,7 +168,7 @@ async function file(e:Event){
  </template>
 </el-table-column>
 </el-table>
-<p>共 {{filtered.length}} 条{{page==='audits'?' · 仅显示最近的审计记录':''}}</p>
+<div class="table-footer"><p>共 {{filtered.length}} 条{{page==='audits'?' · 仅显示最近的审计记录':''}}</p><el-pagination v-if="filtered.length>pageSize" v-model:current-page="currentPage" :page-size="pageSize" :total="filtered.length" :pager-count="5" layout="prev, pager, next"/></div>
 </div>
 </section>
 <el-dialog :title="title" width="535" v-model="dialog" destroy-on-close :close-on-click-modal="false" @closed="form={}">

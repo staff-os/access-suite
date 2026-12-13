@@ -125,14 +125,18 @@ const activeMenu=computed(()=>props.tabs.filter(t=>t.dirty))
 <div class="home">
  <div class="canvas">
   <div class="salute">
-   <div>
-    <div class="dateline"><el-icon><Calendar/></el-icon>{{now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'})}}　星期{{'日一二三四五六'[now.getDay()]}}</div>
+   <div class="welcomeCopy">
+    <div class="eyebrow">我的工作空间</div>
     <h1>{{greeting}}，{{store.user?.display_name}}</h1>
-    <button class="brief" @click="show('all')">还有 <b>{{pending.length}}</b> 项待办，今天有 <b>{{items.filter(t=>t.day===today).length}}</b> 项日程 <el-icon><TopRight/></el-icon></button>
+    <button class="brief" @click="show('all')"><span>还有 <b>{{pending.length}}</b> 项待办，今天有 <b>{{items.filter(t=>t.day===today).length}}</b> 项日程</span><el-icon><TopRight/></el-icon></button>
    </div>
-   <div class="welcomeActions">
-    <button @click="show('skin')" aria-label="切换外观"><el-icon><Picture/></el-icon><span>外观</span></button>
-    <button @click="show('layout')" aria-label="首页设置"><el-icon><Setting/></el-icon><span>首页设置</span></button>
+   <div class="welcomeSide">
+    <div class="dateline">{{now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'})}} · 星期{{'日一二三四五六'[now.getDay()]}}</div>
+    <div class="welcomeActions">
+     <button @click="show('skin')" aria-label="切换外观"><el-icon><Picture/></el-icon><span>外观</span></button>
+     <button @click="show('layout')" aria-label="首页设置"><el-icon><Setting/></el-icon><span>首页设置</span></button>
+     <button class="primary-action" @click="start()"><el-icon><Plus/></el-icon><span>新增事项</span></button>
+    </div>
    </div>
   </div>
   <div class="homeGrid">
@@ -141,7 +145,6 @@ const activeMenu=computed(()=>props.tabs.filter(t=>t.dirty))
      <h2>{{id==='focus'&&!notice&&!latest.length?'工作台入口':sectionNames[id]}}</h2>
      <button class="zoneConfig" @click="show('layout')" :aria-label="sectionNames[id]+'布局'"><el-icon><ArrowDown/></el-icon></button>
      <div class="ztools" v-if="id==='tasks'">
-      <button @click="start()" class="accent"><el-icon><Plus/></el-icon>新增事项</button>
       <button @click="show('all')">查看全部 <el-icon><TopRight/></el-icon></button>
      </div>
      <div class="ztools" v-if="id==='plan'">
@@ -155,7 +158,7 @@ const activeMenu=computed(()=>props.tabs.filter(t=>t.dirty))
     </div>
     <template v-if="id==='tasks'">
      <div class="queueNav">
-      <button v-for="(label,i) in ['任务','到期提醒','已完成']" :class="{on:taskTab===i}" @click="taskTab=i;expanded=false">{{label}} <b>{{[pending,due,done][i].length}}</b></button>
+      <button v-for="(label,i) in ['任务','到期提醒','已完成']" :key="label" :aria-pressed="taskTab===i" :class="{on:taskTab===i}" @click="taskTab=i;expanded=false">{{label}} <b>{{[pending,due,done][i].length}}</b></button>
      </div>
      <div class="workRows">
       <div v-for="t in rows.slice(0,expanded?rows.length:4)" :key="t.id" class="workRow">
@@ -188,16 +191,15 @@ const activeMenu=computed(()=>props.tabs.filter(t=>t.dirty))
      <button class="planAdd" @click="start(undefined,day)"><el-icon><Plus/></el-icon>添加日程</button>
     </template>
     <template v-if="id==='apps'">
-     <div class="queueNav"><button v-for="(label,i) in ['全部','已收藏','最近使用']" :class="{on:appTab===i}" @click="appTab=i">{{label}} <b>{{[store.products,saved,latest][i].length}}</b></button></div>
+     <div class="queueNav"><button v-for="(label,i) in ['全部','已收藏','最近使用']" :key="label" :aria-pressed="appTab===i" :class="{on:appTab===i}" @click="appTab=i">{{label}} <b>{{[store.products,saved,latest][i].length}}</b></button></div>
      <div class="workRows cards">
       <div v-for="(p,i) in products" class="workRow" :key="p.instance_key">
        <button class="taskMain cardmain" @click="emit('product',p)">
         <i class="workIcon" :class="'tone'+i%4"><el-icon><component :is="p.product_key==='studio'?Cpu:p.product_key==='example'?DataAnalysis:Monitor"/></el-icon></i>
         <span><strong>{{p.name}}</strong><small>{{p.instance_key}}　·　v{{p.version}}</small></span>
        </button>
-       <span class="pageCount">{{pages.filter(m=>m.instance_key===p.instance_key).length}} 个页面</span>
-       <button :aria-label="starred(p)?'取消收藏':'收藏'" :class="['star',{gold:starred(p)}]" @click="favorite(p)"><el-icon><component :is="starred(p)?StarFilled:Star"/></el-icon></button>
-       <button class="doTask" @click="emit('product',p)">进入应用</button>
+       <button :aria-label="starred(p)?'取消收藏':'收藏'" :aria-pressed="starred(p)" :class="['star',{gold:starred(p)}]" @click="favorite(p)"><el-icon><component :is="starred(p)?StarFilled:Star"/></el-icon></button>
+       <div class="appCardFooter"><span class="pageCount">{{pages.filter(m=>m.instance_key===p.instance_key).length}} 个授权页面</span><button class="doTask" @click="emit('product',p)">进入应用 <el-icon><ArrowRight/></el-icon></button></div>
       </div>
       <div class="zero" v-if="!products.length"><el-icon><Grid/></el-icon>
        <b>{{['暂无产品授权','还没有收藏','暂无访问记录'][appTab]}}</b>
@@ -219,10 +221,10 @@ const activeMenu=computed(()=>props.tabs.filter(t=>t.dirty))
      <strong>{{notice?.name||focus?.name||(store.me?.admin?'平台管理':'查看全部系统')}} <el-icon><TopRight/></el-icon></strong>
     </button>
     <div class="metrics" v-if="id==='metrics'">
-     <button @click="emit('catalog')">授权应用<b>{{store.products.length}}</b></button>
-     <button @click="show('pages')">可用菜单<b>{{pages.length}}</b></button>
-     <button @click="taskTab=0;show('all')">待处理事项<b>{{pending.length}}</b></button>
-     <button @click="taskTab=2;show('all')">已完成事项<b>{{done.length}}</b></button>
+     <button @click="emit('catalog')"><span>授权应用</span><b>{{store.products.length}}</b></button>
+     <button @click="show('pages')"><span>可用菜单</span><b>{{pages.length}}</b></button>
+     <button @click="taskTab=0;show('all')"><span>待处理事项</span><b>{{pending.length}}</b></button>
+     <button @click="taskTab=2;show('all')"><span>已完成事项</span><b>{{done.length}}</b></button>
     </div>
    </section>
   </div>

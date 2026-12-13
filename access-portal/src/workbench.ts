@@ -3,7 +3,7 @@ import type { Menu, Product } from './store'
 export const sectionNames = { apps:'我的应用', plan:'工作日程', pages:'常用页面', focus:'继续工作', tasks:'我的待办', metrics:'工作概览' }
 export type Section = keyof typeof sectionNames
 export const sections = Object.keys(sectionNames) as Section[]
-export const themes = ['峰雪','松岚','素白']
+export const themes = ['企业蓝','雾灰','纯白']
 export type PersonalItem = { id:string; title:string; day:string; time:string; link:string; done:boolean; important:boolean }
 export type Page = Menu & { key:string; product:Product }
 export type WorkTab = { id:string;name:string;instance:string;url:string;dirty:boolean;generation:number }

@@ -156,11 +156,11 @@ onMounted(async()=>{
 </div>
 <div class="layout" v-else :class="{compact:store.prefs.compact}">
 <header class="mast">
-  <button class="brand" @click="select('home')" :aria-label="store.me.site" :title="store.me.site"><i class="brand-mark"></i><span>{{store.me.site}}</span></button>
+  <button class="brand" @click="select('home')" :aria-label="store.me.site" :title="store.me.site"><i class="brand-mark" aria-hidden="true"></i><span>{{store.me.site}}<small>ACCESS SUITE</small></span></button>
   <nav aria-label="系统导航">
-    <button class="portal-home" :class="{here:active==='home'}" @click="select('home')">我的首页</button>
+    <button class="portal-home" :aria-current="active==='home'?'page':undefined" :class="{here:active==='home'}" @click="select('home')">我的首页</button>
     <button class="product-nav" v-for="p in top" :key="p.id" :class="{here:current?.instance===p.instance_key}" :title="p.name" @click="switchProduct(p)"><span>{{p.name}}</span></button>
-    <button v-if="store.me.admin" :class="{here:active==='admin'}" @click="select('admin')">平台管理</button>
+    <button v-if="store.me.admin" :aria-current="active==='admin'?'page':undefined" :class="{here:active==='admin'}" @click="select('admin')">平台管理</button>
     <button class="allSystems" @click="catalog()" aria-label="全部系统"><el-icon><Grid/></el-icon><span>全部系统</span></button>
   </nav>
   <div class="grow"></div>
@@ -210,7 +210,8 @@ onMounted(async()=>{
     <div class="batch"><el-button v-if="current" :disabled="tabs.length<2" @click="closeTabs(tabs.filter(t=>t.id!==active))">关闭其他页</el-button><el-button @click="closeTabs([...tabs])">关闭全部页面</el-button></div>
   </template>
   <template v-else>
-    <el-input class="searchbox" v-model="query" clearable placeholder="搜索应用或菜单" :prefix-icon="Search" size="large" @keydown.enter.prevent="results[0]&&openPage(results[0].key)"/>
+  <label class="field-label" for="catalog-query">应用或菜单名称</label>
+  <el-input id="catalog-query" class="searchbox" v-model="query" clearable placeholder="输入名称，按 Enter 打开首个结果" :prefix-icon="Search" size="large" @keydown.enter.prevent="results[0]&&openPage(results[0].key)"/>
     <div class="catalog-results">
       <button class="dialogRow" v-for="m in results" :key="m.key" @click="openPage(m.key)"><el-icon><Document/></el-icon><span>{{m.name}}<small>{{m.product.name}} · {{m.instance_key}}</small></span><el-icon><ArrowRight/></el-icon></button>
       <button v-if="store.me.admin&&'平台管理'.includes(query.trim())" class="dialogRow" @click="select('admin')"><el-icon><Setting/></el-icon>平台管理</button>
@@ -219,9 +220,9 @@ onMounted(async()=>{
   </template>
 </el-dialog>
 <el-dialog v-model="prefs" title="个人与偏好" width="400" @closed="store.save()">
- <h3>{{store.user?.display_name}}</h3><p>{{store.user?.username}} · {{store.user?.email||'管理员'}}</p>
- <div class="sectiontitle">深色模式<el-switch v-model="store.prefs.dark"/></div>
- <div class="sectiontitle">收起侧栏<el-switch v-model="store.prefs.compact"/></div>
+ <div class="profileSummary"><b class="avatar">{{store.user?.display_name[0]}}</b><div><h3>{{store.user?.display_name}}</h3><p>{{store.user?.username}} · {{store.user?.email||'未设置邮箱'}}</p></div></div>
+ <div class="sectiontitle preference-row"><div><label id="dark-label">深色模式</label><small>使用深色背景，减少屏幕亮度</small></div><el-switch v-model="store.prefs.dark" aria-labelledby="dark-label"/></div>
+ <div class="sectiontitle preference-row"><div><label id="compact-label">收起侧栏</label><small>为应用内容留出更多空间</small></div><el-switch v-model="store.prefs.compact" aria-labelledby="compact-label"/></div>
  <template #footer><el-button type="primary" :icon="Check" @click="prefs=false">完成</el-button></template>
 </el-dialog>
 </div>
