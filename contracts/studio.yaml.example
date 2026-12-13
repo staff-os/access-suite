@@ -1,0 +1,88 @@
+apiVersion: access/v1
+kind: Product
+metadata: {key: studio, name: 智能体工作台, version: "1.1.0"}
+portal: {mode: iframe, entry: /agents}
+actions:
+  - {key: studio.enter, name: 进入工作台}
+  - {key: studio.agent.read, name: 查看智能体}
+  - {key: studio.agent.create, name: 创建智能体}
+  - {key: studio.agent.edit, name: 编辑智能体}
+  - {key: studio.agent.debug, name: 调试智能体}
+  - {key: studio.agent.publish, name: 发布智能体}
+  - {key: studio.agent.delete, name: 删除智能体}
+  - {key: studio.agent.grant, name: 管理对象授权}
+menus:
+  - {key: agents, name: 智能体管理, path: /agents, requires: studio.agent.read}
+  - {key: sharing, name: 智能体共享, path: /sharing, requires: studio.agent.grant}
+routes:
+  - {method: GET, path: /sharing, requires: studio.agent.grant}
+  - {method: GET, path: /share.js, requires: studio.agent.grant}
+  - {method: GET, path: /, requires: studio.enter}
+  - {method: GET, path: /_next/**, requires: studio.enter}
+  - {method: GET, path: /agents, requires: studio.agent.read}
+  - {method: GET, path: /agents/**, requires: studio.agent.read}
+  - {method: GET, path: /agent/**, requires: studio.agent.read}
+  - {method: GET, path: /console/api/agent, requires: studio.agent.read}
+  - {method: POST, path: /console/api/agent, requires: studio.agent.create}
+  - {method: GET, path: "/console/api/agent/{id}", requires: studio.agent.read}
+  - {method: PUT, path: "/console/api/agent/{id}", requires: studio.agent.edit}
+  - {method: DELETE, path: "/console/api/agent/{id}", requires: studio.agent.delete}
+  - {method: POST, path: "/console/api/agent/{id}/chat-messages", requires: studio.agent.debug}
+  - {method: POST, path: "/console/api/agent/{id}/chat-messages/{task}/stop", requires: studio.agent.debug}
+  - {method: POST, path: "/console/api/agent/{id}/publish", requires: studio.agent.publish}
+  - {method: GET, path: "/console/api/agent/{id}/versions", requires: studio.agent.publish}
+  - {method: GET, path: /socket.io/, requires: studio.agent.edit}
+  - {method: POST, path: /socket.io/, requires: studio.agent.edit}
+  - {method: GET, path: "/bridge.js", requires: studio.enter}
+  - {method: GET, path: "/favicon.ico", requires: studio.enter}
+  - {method: GET, path: "/logo/**", requires: studio.enter}
+  - {method: GET, path: "/images/**", requires: studio.enter}
+  - {method: GET, path: "/icons/**", requires: studio.enter}
+  - {method: GET, path: "/fonts/**", requires: studio.enter}
+  - {method: GET, path: "/console/api/system-features", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/features", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/account/profile", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/permission", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/permissions", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/members/me/permissions", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/version", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/setup", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/init", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/account/integrates", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/models/model-types/llm", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/default-model", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/model-providers", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/model-providers/parameter-rules", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/tags", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/agent/invite-options", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/permissions/me", requires: studio.agent.read}
+  - {method: POST, path: "/console/api/files/upload", requires: studio.agent.edit}
+  - {method: GET, path: "/files/{id}/file-preview", requires: studio.agent.read}
+  - {method: GET, path: "/files/{id}/image-preview", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/agent/{id}/build-draft", requires: studio.agent.read}
+  - {method: PUT, path: "/console/api/agent/{id}/build-draft", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/access/agents/{id}/grants", requires: studio.agent.grant}
+  - {method: PUT, path: "/console/api/access/agents/{id}/grants", requires: studio.agent.grant}
+  - {method: GET, path: "/console/api/agent/{id}/composer", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/agent/{id}/composer/candidates", requires: studio.agent.read}
+  - {method: POST, path: "/console/api/agent/{id}/composer/validate", requires: studio.agent.edit}
+  - {method: PUT, path: "/console/api/agent/{id}/composer", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/agent/{id}/config/manifest", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/apps/recent", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/summary", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/rbac/my-permissions", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/installed-apps", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/model-providers/summary", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/model-providers/credits", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/model-providers/langgenius/openai_api_compatible/openai_api_compatible/models/parameter-rules", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/{workspace}/model-providers/langgenius/openai_api_compatible/openai_api_compatible/{icon}/{lang}", requires: studio.agent.read}
+  - {method: GET, path: "/console/api/workspaces/current/agents/{id}/skills", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/workspaces/current/tools/builtin", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/workspaces/current/tools/api", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/workspaces/current/tools/workflow", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/workspaces/current/tools/mcp", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/agent/{id}/referencing-workflows", requires: studio.agent.edit}
+  - {method: GET, path: "/console/api/agent/{id}/chat-messages", requires: studio.agent.debug}
+  - {method: GET, path: "/console/api/knowledge-fs/features", requires: studio.agent.read}

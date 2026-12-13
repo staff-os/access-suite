@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能体共享</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f7fb;color:#172a48;margin:0;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:970px;margin:38px auto;padding:0 28px}
+h1{font-size:24px;margin:4px 0 6px}h2{font-size:16px;margin:0}p{margin:0;color:#596c86}small{font-size:13px;color:#52657f}
+section{padding:24px 26px;background:white;border:1px solid #dfe5ee;border-radius:12px;margin-top:22px}
+.row{display:flex;align-items:center;gap:15px;justify-content:space-between;flex-wrap:wrap}
+#agent{max-width:100%;width:380px}select,input,button{font:inherit;color:inherit;border:1px solid #ccd5e3;border-radius:7px;background:#fff;padding:8px 12px}
+input:focus,select:focus,button:focus-visible{outline:2px solid #5888ec}button{cursor:pointer}button:hover{background:#f0f5ff;color:#1748bd}
+#save{background:#225edb;color:white;border-color:transparent;font-weight:600}button:disabled,select:disabled{opacity:.45;cursor:default}
+.table{overflow:auto}table{border-collapse:collapse;text-align:left;width:100%;white-space:nowrap;margin:20px 0 14px}
+th{font-weight:500;font-size:13px;background:#f6f8fb;color:#64748b}th,td{padding:12px 10px;border-bottom:1px solid #edf1f7}
+td select{padding:5px 10px}td input{padding:4px 8px;font-size:13px}td:last-child{text-align:right}td:first-child{font-weight:600}
+.remove{color:#ae3131;border:none;padding:6px}#msg{color:#215bd8}#msg.error{color:#b62734}.end{margin-top:24px;padding-top:18px;border-top:1px solid #e2e7f0}
+#empty{text-align:center;padding:29px 0;color:#61728b}.avatar{display:inline-block;background:#e6eeff;color:#2757b9;text-align:center;width:31px;line-height:31px;border-radius:50%;margin-right:10px}
+</style></head><body>
+<main>
+<small>智能体工作台　/　协作</small><h1>智能体共享</h1>
+<p>分享给已进入本工作区的成员。实际能做的操作还取决于成员在平台上的角色。</p>
+<section class="row"><label for="agent"><strong>选择智能体</strong></label><select id="agent" disabled><option value="">正在加载…</option></select></section>
+<section><div class="row"><h2>共享成员</h2><div><select id="who" aria-label="添加成员"></select> <button id="add" disabled>＋ 添加</button></div></div>
+<div class="table"><table><thead><tr><th>成员</th><th>对象权限</th><th>到期时间（本地时间）</th><th></th></tr></thead><tbody></tbody></table></div>
+<div id="empty">尚未共享给其他成员</div>
+<small>到期时间留空表示长期有效。移除后点击保存即可撤销分享。</small>
+<div class="row end"><div id="msg" role="status"></div><div><button id="reload">重新加载</button> <button id="save" disabled>保存更改</button></div></div>
+</section></main>
+<script src="./share.js"></script></body></html>

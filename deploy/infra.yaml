@@ -1,0 +1,90 @@
+name: acs-infra
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${PG_ROOT_PASSWORD}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      NACOS_DB_PASSWORD: ${NACOS_DB_PASSWORD}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/01-bootstrap.sh:ro
+      - ../infrastructure/nacos/pg-schema.sql:/init/pg-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks:
+      private:
+        aliases: [acs-db]
+  redis:
+    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "/etc/redis.conf"]
+    volumes:
+      - ./runtime/redis.conf:/etc/redis.conf:ro
+      - redis:/data
+    networks:
+      private:
+        aliases: [acs-redis]
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://acs-db:5432/access_keycloak
+      KC_DB_USERNAME: kc
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      KC_HTTP_RELATIVE_PATH: /idp
+      KC_HOSTNAME: ${ORIGIN}/idp
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      KC_CACHE: local
+      JAVA_OPTS_KC_HEAP: '-Xms128m -Xmx768m'
+    volumes:
+      - ./runtime/access-realm.json:/opt/keycloak/data/import/access-realm.json:ro
+      - ../infrastructure/keycloak/theme:/opt/keycloak/themes/access:ro
+    networks:
+      private:
+        aliases: [acs-idp]
+  nacos:
+    image: ${NACOS_IMAGE:-nacos/nacos-server:v3.3.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: 'true'
+      NACOS_AUTH_TOKEN: ${NACOS_SIGNING}
+      NACOS_AUTH_IDENTITY_KEY: acsNode
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_IDENTITY}
+      SPRING_DATASOURCE_PLATFORM: postgresql
+      MYSQL_SERVICE_USER: nacos
+      MYSQL_SERVICE_PASSWORD: ${NACOS_DB_PASSWORD}
+      SPRING_APPLICATION_JSON: '{"nacos.plugin.datasource.db.url.0":"jdbc:postgresql://acs-db:5432/access_nacos","nacos.plugin.datasource.db.pool.config.driver-class-name":"org.postgresql.Driver"}'
+      JVM_XMS: 256m
+      JVM_XMX: 768m
+      JVM_XMN: 128m
+    volumes:
+      - nacos:/home/nacos/data
+    networks:
+      private:
+        aliases: [acs-nacos]
+networks:
+  private:
+    name: acs-private
+volumes:
+  pg:
+  redis:
+  nacos:

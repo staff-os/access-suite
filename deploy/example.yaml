@@ -1,0 +1,26 @@
+name: acs-example
+services:
+  example:
+    image: ${JAVA_IMAGE:-eclipse-temurin:21-jre-alpine}
+    user: "10001:10001"
+    restart: unless-stopped
+    entrypoint: ["java","-Duser.home=/tmp","-Dnacos.logging.default.config.enabled=false","-Xms64m","-Xmx300m","-XX:ActiveProcessorCount=2","-jar","/opt/app.jar"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      ORIGIN: ${ORIGIN}
+      NACOS_SERVER: acs-nacos:8848
+      NACOS_USERNAME: acs-example
+      NACOS_PASSWORD: ${NACOS_EXAMPLE_PASSWORD}
+      ISSUER: ${ORIGIN}/idp/realms/access
+      PROOF_KEY: ${EXAMPLE_PROOF}
+      RESOURCE_AUDIENCE: resource-example
+      JWKS_URI: http://acs-idp:8080/idp/realms/access/protocol/openid-connect/certs
+    volumes:
+      - ./runtime/report:/opt/data
+      - ../access-example/target/access-example.jar:/opt/app.jar:ro
+    networks: [private]
+networks:
+  private:
+    external: true
+    name: acs-private

@@ -1,0 +1,204 @@
+name: acs-${INSTANCE}
+x-db: &db
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_USERNAME: studio
+  DB_PASSWORD: ${DATABASE_KEY}
+  DB_DATABASE: studio
+  DB_TYPE: postgresql
+  REDIS_HOST: cache
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${CACHE_KEY}
+x-api: &api
+  <<: *db
+  DISABLE_TELEMETRY: "true"
+  DO_NOT_TRACK: "true"
+  PYTHONDONTWRITEBYTECODE: "1"
+  SECRET_KEY: ${SECRET_KEY}
+  MIGRATION_ENABLED: "false"
+  MODE: api
+  SERVER_WORKER_AMOUNT: 1
+  SERVER_WORKER_CLASS: gevent
+  OPENDAL_SCHEME: fs
+  OPENDAL_FS_ROOT: storage
+  STORAGE_TYPE: opendal
+  SQLALCHEMY_POOL_SIZE: 8
+  OMP_NUM_THREADS: 1
+  OPENBLAS_NUM_THREADS: 1
+  GUNICORN_TIMEOUT: 480
+  CELERY_BROKER_URL: redis://:${CACHE_KEY}@cache:6379/1
+  CELERY_WORKER_AMOUNT: 1
+  CONSOLE_API_URL: ${ORIGIN}/p/${INSTANCE}
+  CONSOLE_WEB_URL: ${ORIGIN}/p/${INSTANCE}
+  CONSOLE_CORS_ALLOW_ORIGINS: ${ORIGIN}
+  FILES_URL: ${ORIGIN}/p/${INSTANCE}
+  INTERNAL_FILES_URL: http://api:5001
+  CHECK_UPDATE_URL: ""
+  ENABLE_AGENT_V2: "true"
+  ENABLE_WORKFLOW_COLLABORATION: "true"
+  MARKETPLACE_ENABLED: "false"
+  ENABLE_SIGNUP: "false"
+  ALLOW_REGISTER: "false"
+  ALLOW_CREATE_WORKSPACE: "false"
+  ACCESS_SUITE_ENABLED: "true"
+  ACCESS_SUITE_ISSUER: ${ORIGIN}/idp/realms/access
+  ACCESS_SUITE_INSTANCE: ${INSTANCE}
+  ACCESS_SUITE_PROOF: ${PROOF}
+  PLUGIN_DAEMON_URL: http://plugin:5002
+  PLUGIN_DAEMON_KEY: ${PLUGIN_KEY}
+  INNER_API_KEY_FOR_PLUGIN: ${INNER_KEY}
+  INNER_API_KEY: ${SERVER_KEY}
+  AGENT_BACKEND_BASE_URL: http://agent:5050
+  AGENT_BACKEND_API_TOKEN: ${AGENT_KEY}
+  DIFY_AGENT_API_TOKEN: ${AGENT_KEY}
+  DIFY_AGENT_SERVER_SECRET_KEY: ${SERVER_KEY}
+x-service: &service
+  image: ${STUDIO_API_IMAGE:?请指定产品镜像}
+  restart: unless-stopped
+  volumes:
+    - ./studio-patch/access_suite.py:/app/api/${STUDIO_ADAPTER_MODULE:?请指定适配模块名}/access_suite.py:ro
+    - ./studio-patch/access_grants.py:/app/api/${STUDIO_ADAPTER_MODULE:?请指定适配模块名}/access_grants.py:ro
+    - ./runtime/${INSTANCE}/storage:/app/api/storage
+    - ./runtime/${INSTANCE}/public:/etc/access:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    cache:
+      condition: service_started
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${DATABASE_KEY}
+    command: ["postgres","-c","max_connections=160"]
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./studio-init.sql:/docker-entrypoint-initdb.d/02-plugin.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U studio -d studio"]
+      interval: 5s
+      timeout: 4s
+      retries: 90
+  cache:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server","--requirepass","${CACHE_KEY}","--appendonly","yes"]
+    volumes: ["cache:/data"]
+  api:
+    <<: *service
+    environment:
+      <<: *api
+      MIGRATION_ENABLED: "${STUDIO_MIGRATE:-true}"
+  worker:
+    <<: *service
+    environment:
+      <<: *api
+      MODE: worker
+  socket:
+    <<: *service
+    environment:
+      <<: *api
+      SERVER_WORKER_CLASS: geventwebsocket.gunicorn.workers.GeventWebSocketWorker
+  web:
+    image: ${STUDIO_WEB_IMAGE:?请指定产品镜像}
+    restart: unless-stopped
+    environment:
+      DEPLOY_ENV: PRODUCTION
+      SERVER_CONSOLE_API_URL: http://api:5001
+      DO_NOT_TRACK: "true"
+      NEXT_PUBLIC_BASE_PATH: /p/${INSTANCE}
+      NEXT_PUBLIC_SOCKET_URL: ${ORIGIN}
+      CONSOLE_WEB_URL: ${ORIGIN}/p/${INSTANCE}
+      ALLOW_EMBED: "true"
+      ENTERPRISE_MODE: "true"
+      ENTERPRISE_EMBEDDED_CONSOLE: "true"
+      BRAND_NAME: Agent Studio
+      ENABLE_AGENT_V2: "true"
+      MARKETPLACE_ENABLED: "false"
+      NEXT_TELEMETRY_DISABLED: 1
+      PM2_INSTANCES: 1
+  entry:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./runtime/${INSTANCE}/public/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./bridge.js:/opt/bridge.js:ro
+      - ./share.html:/opt/share.html:ro
+      - ./share.js:/opt/share.js:ro
+    depends_on: [api,web,socket]
+    networks:
+      default: {}
+      ingress:
+        aliases: ["acs-${INSTANCE}"]
+  agent:
+    image: ${STUDIO_AGENT_IMAGE:?请指定产品镜像}
+    restart: unless-stopped
+    networks: [default,isolated]
+    volumes:
+      - ../infrastructure/agent-src:/opt/current:ro
+      - ../infrastructure/agent-deps:/opt/deps:ro
+    environment:
+      PYTHONPATH: /opt/current:/opt/deps
+      PYTHONDONTWRITEBYTECODE: "1"
+      DIFY_AGENT_API_TOKEN: ${AGENT_KEY}
+      DIFY_AGENT_REDIS_URL: redis://:${CACHE_KEY}@cache:6379/2
+      DIFY_AGENT_PLUGIN_DAEMON_URL: http://plugin:5002
+      DIFY_AGENT_PLUGIN_DAEMON_API_KEY: ${PLUGIN_KEY}
+      DIFY_AGENT_INNER_API_URL: http://api:5001
+      DIFY_AGENT_INNER_API_KEY: ${INNER_KEY}
+      DIFY_AGENT_RUNTIME_BACKEND: local
+      DIFY_AGENT_LOCAL_SANDBOX_ENDPOINT: http://sandbox:5004
+      DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN: ${SHELL_KEY}
+      DIFY_AGENT_SANDBOX_FILES_BASE_URL: http://api:5001
+      DIFY_AGENT_STUB_API_BASE_URL: http://agent:5050/agent-stub
+      DIFY_AGENT_SERVER_SECRET_KEY: ${SERVER_KEY}
+  sandbox:
+    image: ${STUDIO_SANDBOX_IMAGE:?请指定产品镜像}
+    restart: unless-stopped
+    command: ["shellctl","serve","--listen","0.0.0.0:5004","--require-auth-token"]
+    environment:
+      SHELLCTL_AUTH_TOKEN: ${SHELL_KEY}
+    networks: [isolated]
+    volumes: ["home:/home"]
+  plugin:
+    image: langgenius/dify-plugin-daemon:0.6.10-local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db
+      DB_DATABASE: studio_plugin
+      SERVER_PORT: 5002
+      SERVER_KEY: ${PLUGIN_KEY}
+      DIFY_INNER_API_URL: http://api:5001
+      DIFY_INNER_API_KEY: ${INNER_KEY}
+      UV_NO_INDEX: "1"
+      UV_FIND_LINKS: /wheels
+      PIP_NO_INDEX: "1"
+      PIP_FIND_LINKS: /wheels
+      UV_NO_CACHE: "1"
+      PLUGIN_STORAGE_TYPE: local
+      PLUGIN_STORAGE_LOCAL_ROOT: /app/storage
+      PLUGIN_WORKING_PATH: /app/storage/cwd
+      FORCE_VERIFYING_SIGNATURE: "true"
+      PLUGIN_PYTHON_ENV_INIT_TIMEOUT: 300
+      PLUGIN_MAX_EXECUTION_TIMEOUT: 600
+      PLUGIN_REMOTE_INSTALLING_HOST: 0.0.0.0
+      PLUGIN_REMOTE_INSTALLING_PORT: 5003
+    volumes:
+      - ../infrastructure/model/wheels:/wheels:ro
+      - ./runtime/${INSTANCE}/plugin:/app/storage
+volumes:
+  pg:
+  cache:
+  home:
+networks:
+  ingress:
+    external: true
+    name: acs-entry-${INSTANCE}
+  isolated:
+    internal: true

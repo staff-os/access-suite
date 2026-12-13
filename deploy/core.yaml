@@ -1,0 +1,68 @@
+name: acs-core
+x-default: &defaults
+  image: ${JAVA_IMAGE:-eclipse-temurin:21-jre-alpine}
+  user: "10001:10001"
+  restart: unless-stopped
+  entrypoint: ["java","-Duser.home=/tmp","-Dnacos.logging.default.config.enabled=false","-Xms72m","-Xmx448m","-XX:ActiveProcessorCount=3","-Djava.security.egd=file:/dev/urandom","-jar","/opt/app.jar"]
+  read_only: true
+  tmpfs: [/tmp]
+x-env: &env
+  ORIGIN: ${ORIGIN}
+  INTERNAL_KEY: ${INTERNAL_KEY}
+  NACOS_SERVER: acs-nacos:8848
+services:
+  iam:
+    <<: *defaults
+    environment:
+      <<: *env
+      NACOS_USERNAME: acs-iam
+      NACOS_PASSWORD: ${NACOS_IAM_PASSWORD}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD}
+      IAM_IDP_SECRET: ${IAM_IDP_SECRET}
+      ADMIN_ID: ${ADMIN_ID}
+      PRODUCT_SYNC_KEY: ${PRODUCT_SYNC_KEY}
+      UPSTREAMS: ${UPSTREAMS}
+    volumes:
+      - ../access-iam/target/access-iam.jar:/opt/app.jar:ro
+      - ./runtime/bundles.json:/etc/access/bundles.json:ro
+    networks:
+      private:
+        aliases: [acs-iam]
+  gateway:
+    <<: *defaults
+    environment:
+      <<: *env
+      NACOS_USERNAME: acs-gateway
+      NACOS_PASSWORD: ${NACOS_GATEWAY_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TLS_PASSWORD: ${TLS_PASSWORD}
+      OIDC_SECRET: ${OIDC_SECRET}
+      UPSTREAMS: ${UPSTREAMS}
+    volumes:
+      - ../access-gateway/target/access-gateway.jar:/opt/app.jar:ro
+      - ./runtime/edge.p12:/etc/access/edge.p12:ro
+      - ./runtime/ca.crt:/etc/access/ca.crt:ro
+    ports:
+      - "${SITE_IP}:${PORT}:8443"
+    networks:
+      private:
+        aliases: [acs-gateway]
+      studio-a: {}
+      studio-b: {}
+  portal:
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
+    restart: unless-stopped
+    volumes:
+      - ../access-portal/dist:/usr/share/nginx/html/portal:ro
+      - ./portal.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      private:
+        aliases: [acs-portal]
+networks:
+  private:
+    external: true
+    name: acs-private
+  studio-a:
+    name: acs-entry-studio-a
+  studio-b:
+    name: acs-entry-studio-b

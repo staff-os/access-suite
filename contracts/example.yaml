@@ -1,0 +1,16 @@
+apiVersion: access/v1
+kind: Product
+metadata: {key: example, name: 报表中心, version: "1.0.0"}
+portal: {mode: iframe, entry: /}
+actions:
+  - {key: example.enter, name: 进入报表中心}
+  - {key: example.report.read, name: 查看报表}
+  - {key: example.report.edit, name: 编辑报表}
+  - {key: example.report.export, name: 导出报表}
+menus:
+  - {key: reports, name: 运营报告, path: /, requires: example.report.read}
+routes:
+  - {method: GET, path: /, requires: example.report.read}
+  - {method: GET, path: /api/report, requires: example.report.read}
+  - {method: PUT, path: /api/report, requires: example.report.edit}
+  - {method: GET, path: /api/export, requires: example.report.export}

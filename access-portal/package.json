@@ -1,0 +1,24 @@
+{
+  "name": "access-portal",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "vitest run --maxWorkers=2"
+  },
+  "dependencies": {
+    "vue": "^3.5.27",
+    "pinia": "^3.0.4",
+    "element-plus": "^2.13.2",
+    "@element-plus/icons-vue": "^2.3.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.3",
+    "vue-tsc": "^3.2.4",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.18"
+  }
+}

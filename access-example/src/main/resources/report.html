@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>运营报告</title>
+<style>
+body{font:15px system-ui;color:#142d40;background:#f5f7fa;margin:0}main{max-width:880px;margin:4% auto;padding:40px;border:1px solid #e3e8ee;background:white;border-radius:12px}
+h1{margin:5px 0 35px;font-size:26px}label,small{display:block;font-weight:600;color:#587082}textarea{width:100%;resize:vertical;margin:14px 0;padding:18px;box-sizing:border-box;font:16px/1.9 system-ui;border:1px solid #cad5e3;border-radius:8px}button,a{font:inherit;font-weight:600;background:#1360cb;color:white;padding:10px 18px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}a{float:right;color:#195ab3;background:#edf5ff}span{margin-left:12px;color:#0f8067}
+</style><main><a hidden href="api/export" id="exp">导出文本</a><small>报表中心</small><h1>运营报告</h1>
+<label for="body">工作摘要</label><textarea readonly id="body" maxlength="4000" rows="10"></textarea>
+<button hidden>保存修改</button><span role="status"></span></main>
+<script type="module">
+const $=s=>document.querySelector(s),box=$('textarea'),save=$('button'),status=$('span')
+const message=dirty=>parent.postMessage({type:'access.dirty',instance:'example',dirty},location.origin)
+const r=await fetch('api/report')
+if(!r.ok)status.textContent='暂时无法读取内容'
+else {
+ const report=await r.json()
+ $('h1').textContent=report.title
+ box.value=report.summary
+ $('#exp').hidden=!report.grants.includes('example.report.export')
+ box.readOnly=save.hidden=!report.grants.includes('example.report.edit')
+ status.textContent=box.readOnly?'当前只有查看权限':''
+ box.oninput=()=>{message(true);status.textContent='尚未保存'}
+ save.onclick=async()=>{
+  save.disabled=true
+  try{
+   const {csrf}=await (await fetch('/auth/session')).json()
+   const response=await fetch('api/report',{method:'PUT',headers:{'Content-Type':'application/json','X-Access-Csrf':csrf},body:JSON.stringify({summary:box.value})})
+   if(!response.ok)throw Error()
+   status.textContent='修改已保存';message(false)
+  }catch{status.textContent='保存失败，请检查登录和编辑权限'}finally{save.disabled=false}
+ }
+}
+</script></html>

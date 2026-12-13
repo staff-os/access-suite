@@ -1,0 +1,1438 @@
+openapi: 3.1.0
+info:
+  title: 统一接入平台
+  version: 1.0.0
+  description: 内部接口只在隔离网络使用。浏览器写操作需要同源 Origin 与会话防伪头。登录使用授权码和 PKCE。
+servers:
+- url: /
+security:
+- session: []
+paths:
+  /auth/login:
+    get:
+      summary: 发起登录
+      tags:
+      - auth
+      parameters:
+      - name: next
+        in: query
+        required: false
+        schema: &id001
+          type: string
+      - name: reauth
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '303':
+          description: 成功
+          headers:
+            Location:
+              schema:
+                type: string
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /auth/callback:
+    get:
+      summary: 校验授权码
+      tags:
+      - auth
+      parameters:
+      - name: code
+        in: query
+        required: true
+        schema: *id001
+      - name: state
+        in: query
+        required: true
+        schema: *id001
+      responses:
+        '303':
+          description: 成功
+          headers:
+            Location:
+              schema:
+                type: string
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /auth/session:
+    get:
+      summary: 读取当前防伪令牌
+      tags:
+      - auth
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      summary: 注销当前账号
+      tags:
+      - auth
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+  /api/portal/v1/me:
+    get:
+      summary: 当前用户
+      tags:
+      - portal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/portal/v1/products:
+    get:
+      summary: 可使用的产品
+      tags:
+      - portal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/portal/v1/menus:
+    get:
+      summary: 可用菜单
+      tags:
+      - portal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Menu'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/portal/v1/instances/{id}/actions:
+    get:
+      summary: 实例操作权限
+      tags:
+      - portal
+      parameters:
+      - name: id
+        required: true
+        schema: &id003
+          type: string
+          format: uuid
+        in: path
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id001
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/portal/v1/preferences:
+    put:
+      summary: 保存个人偏好
+      tags:
+      - portal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preference'
+  /api/iam/v1/users:
+    get:
+      summary: 查询人员
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id002
+                  type: object
+                  additionalProperties: true
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 新建人员
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+  /api/iam/v1/orgs:
+    get:
+      summary: 查询组织
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 新建组织
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Named'
+  /api/iam/v1/orgs/{id}:
+    put:
+      summary: 修改组织
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Named'
+    delete:
+      summary: 删除组织
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+  /api/iam/v1/groups:
+    get:
+      summary: 查询群组
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 新建群组
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Named'
+  /api/iam/v1/groups/{id}:
+    put:
+      summary: 修改群组
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Named'
+    delete:
+      summary: 删除群组
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+  /api/iam/v1/roles:
+    get:
+      summary: 查询角色
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 保存角色
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Role'
+  /api/iam/v1/bindings:
+    get:
+      summary: 查询实例授权
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 授予或更新
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Binding'
+  /api/iam/v1/instances:
+    get:
+      summary: 查询实例
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/iam/v1/routes:
+    get:
+      summary: 查询路由
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/iam/v1/sessions:
+    get:
+      summary: 查询在线会话
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/iam/v1/audits:
+    get:
+      summary: 查询审计
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/iam/v1/users/{id}:
+    put:
+      summary: 更新人员状态和归属
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+  /api/iam/v1/users/{id}/password:
+    post:
+      summary: 重置临时密码
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Secret'
+  /api/iam/v1/users/{id}/retry:
+    post:
+      summary: 重试身份同步
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Secret'
+  /api/iam/v1/bindings/{id}:
+    delete:
+      summary: 撤销授权
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+  /api/iam/v1/instances/{id}:
+    patch:
+      summary: 切换实例启用状态
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Switch'
+  /api/iam/v1/releases/preview:
+    post:
+      summary: 预览定义差异
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bundle'
+  /api/iam/v1/releases/apply:
+    post:
+      summary: 发布指定修订
+      tags:
+      - iam
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bundle'
+  /api/iam/v1/sessions/{id}:
+    delete:
+      summary: 按用户强制下线
+      tags:
+      - iam
+      parameters:
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+  /internal/v1/open:
+    post:
+      summary: 建立本地会话
+      tags:
+      - internal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internal: []
+      servers:
+      - url: http://acs-iam:8080
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subject'
+  /internal/v1/close:
+    post:
+      summary: 撤销会话
+      tags:
+      - internal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internal: []
+      servers:
+      - url: http://acs-iam:8080
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subject'
+  /internal/v1/decisions:
+    post:
+      summary: 权限判断
+      tags:
+      - internal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internal: []
+      servers:
+      - url: http://acs-iam:8080
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+  /internal/v1/routes:
+    get:
+      summary: 已启用上游
+      tags:
+      - internal
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internal: []
+      servers:
+      - url: http://acs-iam:8080
+  /p/example/api/report:
+    get:
+      summary: 读取报表
+      tags:
+      - p
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 保存报表
+      tags:
+      - p
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Edit'
+  /p/example/api/export:
+    get:
+      summary: 导出文本
+      tags:
+      - p
+      parameters: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /p/{instance}/console/api/access/agents/{id}/grants:
+    get:
+      summary: 读取对象授权
+      tags:
+      - p
+      parameters:
+      - name: instance
+        required: true
+        schema: *id001
+        in: path
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 保存对象授权
+      tags:
+      - p
+      parameters:
+      - name: instance
+        required: true
+        schema: *id001
+        in: path
+      - name: id
+        required: true
+        schema: *id003
+        in: path
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: *id002
+        default:
+          description: 请求被拒绝或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - session: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectGrants'
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+        groups:
+          type: array
+          items: *id003
+        orgs:
+          type: array
+          items: *id003
+      required:
+      - username
+      - displayName
+      - email
+      - password
+    Profile:
+      type: object
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+        enabled:
+          type: boolean
+        groups:
+          type: array
+          items: *id003
+        orgs:
+          type: array
+          items: *id003
+      required:
+      - displayName
+      - email
+      - enabled
+    Secret:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+      required:
+      - password
+    Named:
+      type: object
+      properties:
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+      required:
+      - name
+    Role:
+      type: object
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        productId:
+          type: string
+          format: uuid
+        actions:
+          type: array
+          items: *id001
+      required:
+      - name
+      - code
+      - productId
+      - actions
+    Binding:
+      type: object
+      properties:
+        subjectType:
+          type: string
+          enum:
+          - USER
+          - ORG
+          - GROUP
+        subjectId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        instanceId:
+          type: string
+          format: uuid
+        validUntil:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - subjectType
+      - subjectId
+      - roleId
+      - instanceId
+    Bundle:
+      type: object
+      properties:
+        document:
+          type: string
+        signature:
+          type: string
+        instance:
+          type: string
+        upstream:
+          type: string
+        name:
+          type: string
+        revision:
+          type: integer
+      required:
+      - document
+      - signature
+      - instance
+      - upstream
+      - name
+      - revision
+    Switch:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+      - enabled
+    Session:
+      type: object
+      properties:
+        csrf:
+          type: string
+      required:
+      - csrf
+    Id:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    Edit:
+      type: object
+      properties:
+        summary:
+          type: string
+      required:
+      - summary
+    Decision:
+      type: object
+      properties:
+        sid:
+          type: string
+        sub:
+          type: string
+        instance:
+          type: string
+        path:
+          type: string
+        method:
+          type: string
+        requestId:
+          type: string
+        release:
+          type: string
+          format: uuid
+        recheck:
+          type: boolean
+      required:
+      - sid
+      - sub
+    Subject:
+      type: object
+      properties:
+        sid:
+          type: string
+        sub:
+          type: string
+        requestId:
+          type: string
+        idpSid:
+          type: string
+      required:
+      - sid
+      - sub
+      - requestId
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        display_name:
+          type: string
+        email:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - username
+      - display_name
+    Me:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/Person'
+        admin:
+          type: boolean
+        site:
+          type: string
+        revision:
+          type: integer
+        preferences:
+          type: object
+          additionalProperties: true
+        permissionsUntil:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - user
+      - admin
+      - site
+      - revision
+      - preferences
+    Menu:
+      type: object
+      properties:
+        instance_key:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+        position:
+          type: integer
+      required:
+      - instance_key
+      - code
+      - name
+      - path
+      - position
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_key:
+          type: string
+        product_name:
+          type: string
+        instance_key:
+          type: string
+        entry:
+          type: string
+        version:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - product_key
+      - product_name
+      - instance_key
+      - entry
+      - version
+      - name
+    Preference:
+      type: object
+      properties:
+        dark:
+          type: boolean
+        compact:
+          type: boolean
+        recent:
+          type: array
+          items: *id001
+        favorites:
+          type: array
+          items: *id001
+      required: []
+    Grant:
+      type: object
+      properties:
+        subject_id:
+          type: string
+        level:
+          type: string
+          enum:
+          - view
+          - edit
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - subject_id
+      - level
+    ObjectGrants:
+      type: object
+      properties:
+        version:
+          type: string
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+      required:
+      - version
+      - grants
+    Report:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        grants:
+          type: array
+          items: *id001
+      required:
+      - title
+      - summary
+      - grants
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        requestId:
+          type: string
+        status:
+          type: integer
+      required: []
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-Access
+    csrf:
+      type: apiKey
+      in: header
+      name: X-Access-Csrf
+    internal:
+      type: apiKey
+      in: header
+      name: X-Access-Internal

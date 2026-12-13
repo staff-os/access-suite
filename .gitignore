@@ -1,0 +1,46 @@
+**/target/
+**/node_modules/
+**/dist/
+**/.vite/
+**/.env
+**/secrets/
+**/runtime/
+**/__pycache__/
+**/test-results/
+**/playwright-report/
+**/*.log
+.idea/
+.vscode/
+*.iml
+*.pem
+*.key
+*.p12
+*.tar
+*.tar.gz
+# 执行器源文件与二进制依赖由固定版本锁文件准备，发行包包含运行时副本。
+/infrastructure/agent-src/
+/infrastructure/agent-deps/
+/artifacts/
+/backups/
+/work/
+/tests/browser/output/
+# 站点实参、证书指纹、产品专用适配层与现场资料仅在本地维护。
+/contracts/studio.yaml
+/deploy/Studio.Dockerfile
+/deploy/agent-runtime.py
+/deploy/api-context.py
+/deploy/studio.yaml
+/deploy/studio-patch
+/docs/现场验收.md
+/docs/部署运维.md
+/integration
+/tests/browser/spki.txt
+/deploy/studio-revision.txt
+*.crt
+*.pfx
+*.jks
+**/.env.*
+!**/.env.example
+# 保存离线依赖的校验清单，安装介质单独分发。
+/infrastructure/model/wheels/
+/infrastructure/model/*.difypkg
